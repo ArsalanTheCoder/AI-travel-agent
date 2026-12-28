@@ -1,0 +1,8 @@
+# Python 3.12 compatible dependency set checked on 28 December 2026.
+crewai[google-genai]==1.15.56
+streamlit==1.69.0
+google-genai>=3.7.0,<4.0.0
+tavily-python==0.8.5
+requests==2.34.2
+folium==1.0.0
+streamlit-folium==0.29.0
