@@ -1,107 +1,163 @@
-# TravelMate AI — Your Intelligent Travel Planning Agent
+<div align="center">
 
-TravelMate AI is a Streamlit travel-planning chatbot powered by one CrewAI agent and Google Gemini. It can search travel information with Tavily, retrieve current conditions and forecasts from Open-Meteo, and create or revise itinerary drafts with a local Python tool.
+# 🧭 TravelMate AI
+### Your Intelligent Travel Planning Assistant
 
-## Features
+**Plan smarter. Discover places. Travel with context.**
 
-- Chat-style interface with session-scoped short-term conversation memory.
-- One real CrewAI `TravelPlannerAgent` using the native Gemini provider.
-- Three real CrewAI tools:
-  1. **Destination Search Tool** — Tavily web search with source URLs.
-  2. **Weather Checker Tool** — Open-Meteo geocoding, current weather, and a forecast.
-  3. **Itinerary Generator Tool** — Python-generated day plans and illustrative budget allocations.
-- Actual tool execution records in the **Agent Activity / Tool Execution** panel.
-- Weather, search-result, itinerary, budget, and map supporting cards.
-- Gemini and Tavily credentials entered in password fields and kept in Streamlit's current session state only.
-- No `.env` file, database, persistent memory, or credential file is required.
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Open_TravelMate-0B7A75?style=for-the-badge)](https://ai-travel-agent-prnbwxxdjavcpfx4qbcmlh.streamlit.app/)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![CrewAI](https://img.shields.io/badge/CrewAI-Agentic_AI-202020?style=flat-square)](https://www.crewai.com/)
+[![Gemini](https://img.shields.io/badge/Google-Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
 
-> **Travel and budget accuracy:** Itinerary cost allocations are estimates for planning, not live prices. The app does not book tickets or accommodation and does not verify booking availability. Confirm opening hours, access restrictions, local transport, and official travel guidance before departure.
+</div>
 
-## Files
+---
 
-All six files belong in the GitHub repository root:
+## ✨ Overview
 
-```text
-app.py
-agent.py
-tools.py
-memory.py
-requirements.txt
-README.md
+**TravelMate AI** is a conversational travel-planning application built with **Streamlit, CrewAI, and Google Gemini**. Instead of relying only on a static chatbot response, it uses an AI agent that can select tools to search for destinations, retrieve weather information, and organize a day-by-day itinerary.
+
+Ask for a destination, share your interests and budget, then refine the plan through follow-up messages. TravelMate keeps the current conversation in context so you can update your plan without repeating every detail.
+
+> **Try the live app:** [ai-travel-agent-prnbwxxdjavcpfx4qbcmlh.streamlit.app](https://ai-travel-agent-prnbwxxdjavcpfx4qbcmlh.streamlit.app/)
+
+## 🌍 What it can do
+
+- **Conversational trip planning** — describe your destination, trip length, interests, and budget in natural language.
+- **Destination discovery** — search for attractions, historical places, restaurants, and travel information with Tavily.
+- **Weather lookup** — retrieve current conditions and an available seven-day forecast through Open-Meteo.
+- **Itinerary generation** — organize selected places into morning, afternoon, and evening stops using a custom Python tool.
+- **Interactive map** — display matched destination locations with Folium and OpenStreetMap data.
+- **Budget estimate** — show an illustrative allocation across accommodation, food, transport, and activities.
+- **Conversation context** — use recent messages and the current itinerary when responding to follow-up questions.
+- **Optional preference memory** — connect MongoDB Atlas to save reusable travel preferences across sessions.
+
+## 🧠 How the agent works
+
+A user message is passed to a CrewAI agent powered by Gemini. The agent decides which tools are useful, receives their results, and creates a response for the chat interface.
+
+```mermaid
+flowchart TD
+    U[User message] --> UI[Streamlit chat interface]
+    UI --> CTX[Recent chat context]
+    CTX --> AG[TravelPlannerAgent - CrewAI]
+    AG <--> LLM[Google Gemini]
+    AG --> DEC{Which tool is needed?}
+    DEC -->|Find places| SEARCH[Tavily destination search]
+    DEC -->|Check conditions| WEATHER[Open-Meteo weather]
+    DEC -->|Build or update plan| ITIN[Python itinerary generator]
+    SEARCH --> RESULTS[Tool results]
+    WEATHER --> RESULTS
+    ITIN --> RESULTS
+    RESULTS --> AG
+    AG --> RESP[Gemini-generated response]
+    RESP --> UI
+    UI -. optional saved preferences .-> DB[(MongoDB Atlas)]
 ```
 
-## Get API keys
+### The three tools
 
-### Google Gemini API key
+| Tool | Technology | Responsibility |
+|---|---|---|
+| `destination_search` | Tavily API | Finds relevant travel information and returns source URLs. |
+| `weather_checker` | Open-Meteo API | Looks up a city and retrieves current conditions plus a seven-day forecast. |
+| `itinerary_generator` | Python | Structures selected attractions into a multi-day schedule and creates an estimated budget split. |
 
-1. Open [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Sign in with your Google account.
-3. Create an API key for a project.
-4. Copy the key and paste it into the **Gemini API Key** password field in TravelMate AI.
+The itinerary tool also attempts to match places to coordinates using OpenStreetMap Nominatim. When coordinates are available, mapped stops are arranged using approximate straight-line proximity—not driving directions or road-route optimization.
 
-Google's official guide: [Gemini API quickstart](https://ai.google.dev/gemini-api/docs/quickstart).
+## 🧩 Memory design
 
-### Tavily API key
+TravelMate supports two distinct memory layers:
 
-1. Open the [Tavily dashboard](https://app.tavily.com/).
-2. Create an account or sign in.
-3. Generate an API key from your dashboard.
-4. Paste it into the **Tavily API Key** password field in TravelMate AI.
+| Memory | Implementation | Behaviour |
+|---|---|---|
+| **Short-term memory** | Streamlit session state | Uses recent conversation messages and the active itinerary during the current chat. **New Chat** clears this context. |
+| **Long-term preference memory (optional)** | MongoDB Atlas | Stores reusable travel preferences against a user profile. It is not a full archive of every conversation. |
 
-Tavily's official guide: [Python SDK quickstart](https://docs.tavily.com/sdk/python/quick-start).
+MongoDB is optional. The chatbot can be used without a database; persistent preferences are simply unavailable until MongoDB is connected and a profile is created.
 
-Open-Meteo's forecast and geocoding endpoints used by the project do not require an API key for eligible non-commercial use. See [Open-Meteo documentation](https://open-meteo.com/en/docs).
+## 🛠️ Technology stack
 
-## Run on Streamlit Community Cloud (browser-only)
+- **Python 3.12** — application and tool logic
+- **Streamlit** — interactive chat UI and deployment
+- **CrewAI** — agent orchestration and tool calling
+- **Google Gemini** — language model for understanding requests and generating responses
+- **Tavily** — web search for destination information
+- **Open-Meteo** — weather and forecast data
+- **Folium + Streamlit-Folium** — interactive maps
+- **OpenStreetMap Nominatim** — place and coordinate lookup
+- **MongoDB Atlas / PyMongo** — optional persistent preference storage
 
-No local Python installation or terminal is needed for the deployment workflow below.
+## 🗂️ Project structure
 
-### 1. Upload the six files to GitHub
+```text
+TravelMate-AI/
+├── app.py             # Streamlit UI, chat flow, API configuration
+├── agent.py           # CrewAI TravelPlannerAgent and Gemini setup
+├── tools.py           # Search, weather, and itinerary tools
+├── memory.py          # Conversation context and optional MongoDB preferences
+├── requirements.txt   # Python dependencies
+└── README.md           # Project documentation
+```
 
-1. Open [GitHub](https://github.com/) and sign in.
-2. Create a new repository, for example `travelmate-ai`.
-3. Open the empty repository and choose **Add file → Upload files**.
-4. Extract `TravelMate_AI.zip` on your computer.
-5. Select the six files inside the extracted folder. Upload the files themselves, not an enclosing project folder.
-6. Confirm that `app.py`, `agent.py`, `tools.py`, `memory.py`, `requirements.txt`, and `README.md` are all visible at the repository root.
-7. Add a commit message such as `Add TravelMate AI app` and select **Commit changes**.
+## 🚀 Run the live application
 
-### 2. Deploy on Streamlit Community Cloud
+1. Open the [TravelMate AI live app](https://ai-travel-agent-prnbwxxdjavcpfx4qbcmlh.streamlit.app/).
+2. Expand **API configuration** in the sidebar.
+3. Enter a Gemini API key and a Tavily API key.
+4. Click **Connect & Validate APIs**.
+5. Start a conversation, for example:
 
-1. Open [Streamlit Community Cloud](https://share.streamlit.io/).
-2. Sign in and select **Create app**.
-3. Choose your GitHub repository and branch.
-4. Set the main file path to `app.py`.
-5. In **Advanced settings**, select **Python 3.12**.
-6. Select **Deploy** and wait for the first build to finish.
-7. Open the app URL. Enter your Gemini and Tavily API keys in the sidebar, select a Gemini model, and click **Connect & Validate APIs**.
+   > Plan a three-day trip to Islamabad. I enjoy historical places and nature. My estimated budget is 25,000 PKR.
 
-Official guides: [Deploy an app](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [App dependencies](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies).
+6. Refine the plan with follow-up prompts such as:
 
-## Using the application
+   > Replace the second day's afternoon stop with another historical attraction.
 
-1. Connect and validate your Gemini key. Tavily is needed for live destination search; weather uses Open-Meteo and does not need a key.
-2. Ask a travel question in the chat input. Example: `Plan a 3-day trip to Islamabad. My budget is 25,000 PKR. I like historical places and nature.`
-3. Follow up naturally, for example: `Make the second day more relaxed` or `What will the weather be like?` The current conversation's messages are supplied to the agent on each turn.
-4. Expand **Agent Activity / Tool Execution** to see which tools actually ran and their status.
-5. Use **New Chat** to clear the current conversation and its short-term memory.
+Open-Meteo does not require a key for eligible non-commercial use. MongoDB can be left blank if you only want current-chat memory.
 
-## Memory and privacy
+### Get the API credentials
 
-- Short-term memory is stored in `st.session_state` for the active Streamlit browser session.
-- Selecting **New Chat** clears the active conversation and its related activity.
-- Long-term memory is not implemented or enabled. There is no MongoDB dependency and no local conversation database.
-- API keys are entered into password-type Streamlit widgets and are used in memory for the current session. They are not written to project files, logs, or a database. Refreshing or ending the session may require entering them again.
-- Do not paste credentials into chat messages or GitHub files.
+- **Gemini API key:** [Google AI Studio](https://aistudio.google.com/apikey)
+- **Tavily API key:** [Tavily](https://app.tavily.com/)
+- **MongoDB Atlas (optional):** [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
 
-## Technical notes
+API keys are entered in the application UI. Do not commit real credentials to a public repository or include them in screenshots.
 
-- CrewAI's native Google Gemini provider is configured as `LLM(model="gemini/<selected-model>", api_key=...)` with the `crewai[google-genai]` extra.
-- Custom tools subclass `crewai.tools.BaseTool` and implement `_run`, following the CrewAI custom-tool interface.
-- Tavily is accessed through its official `tavily-python` SDK.
-- Weather and geocoding come from Open-Meteo. The map uses coordinates returned by its geocoding API; the application does not fabricate attraction coordinates.
-- Streamlit Community Cloud installs Python packages from the root-level `requirements.txt`.
+## ☁️ Deployment
 
-## Testing and limitations
+The app is designed for **Streamlit Community Cloud**. To deploy from your own GitHub repository:
 
-The packaged source is syntax-checked and the ZIP contents are verified before delivery. A live Gemini/Tavily call requires the deployer's own API keys, and external provider credentials are not included in this project. Consequently, provider authentication, live search, live weather, and hosted Streamlit deployment must be verified after the keys are entered and the app is deployed.
+1. Upload the six project files to the repository root (not just the ZIP archive).
+2. Open [Streamlit Community Cloud](https://share.streamlit.io/) and connect the repository.
+3. Select `app.py` as the main file.
+4. Choose **Python 3.12** in Advanced settings.
+5. Deploy the app, then enter your API keys in its sidebar.
+
+No local database is required. Configure MongoDB only if you want persistent preference memory.
+
+## ⚠️ Notes and limitations
+
+- Travel information, search results, and forecasts depend on external services and may be unavailable or change.
+- Itinerary schedules are suggestions, not reservations or confirmed opening-hour plans.
+- Budget categories are illustrative allocations, not live quotations or verified costs.
+- Map pins depend on place-name matching. Confirm locations before travelling.
+- Proximity ordering uses approximate coordinates, not road distance, traffic, or live navigation.
+- The optional profile/PIN flow is intended for a training demonstration and should not be treated as production-grade authentication.
+- API validation and tool calls may consume provider quota or credits.
+
+## 🎯 Project focus
+
+This project is a practical demonstration of how an LLM-powered agent can combine **reasoning, tool selection, external APIs, Python functions, conversational context, and an interactive UI** in one deployable application.
+
+---
+
+<div align="center">
+
+**Built as a hands-on Generative AI & Agentic AI project.**
+
+[Open TravelMate AI](https://ai-travel-agent-prnbwxxdjavcpfx4qbcmlh.streamlit.app/) · [Google Gemini](https://ai.google.dev/) · [CrewAI](https://www.crewai.com/)
+
+</div>
